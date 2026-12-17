@@ -246,3 +246,24 @@ def make_event_iterator(
     return AsyncStream(
         cast_to=object, client=async_client, response=httpx.Response(200, content=to_aiter(content))
     )._iter_events()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sync", [True, False], ids=["sync", "async"])
+async def test_stream_yields_each_chunk_once(sync: bool, client: Groq, async_client: AsyncGroq) -> None:
+    def body() -> Iterator[bytes]:
+        yield b'data: {"foo":true}\n'
+        yield b"\n"
+        yield b'data: {"bar":false}\n'
+        yield b"\n"
+        yield b"data: [DONE]\n"
+        yield b"\n"
+
+    if sync:
+        stream = Stream(cast_to=object, client=client, response=httpx.Response(200, content=body()))
+        assert list(stream) == [{"foo": True}, {"bar": False}]
+    else:
+        async_stream = AsyncStream(
+            cast_to=object, client=async_client, response=httpx.Response(200, content=to_aiter(body()))
+        )
+        assert [item async for item in async_stream] == [{"foo": True}, {"bar": False}]

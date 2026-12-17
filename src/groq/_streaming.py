@@ -80,6 +80,7 @@ class Stream(Generic[_T]):
                         )
 
                     yield process_data(data=data, cast_to=cast_to, response=response)
+                    continue
 
                 data = sse.json()
                 if is_mapping(data) and data.get("error"):
@@ -182,6 +183,7 @@ class AsyncStream(Generic[_T]):
                         )
 
                     yield process_data(data=data, cast_to=cast_to, response=response)
+                    continue
 
                 data = sse.json()
                 if is_mapping(data) and data.get("error"):
